@@ -1,0 +1,37 @@
+
+# STAGE 1: Builder
+FROM python:3.11-slim AS builder
+
+WORKDIR /app
+
+# Create a virtual environment
+RUN python -m venv /opt/venv
+
+# Use the virtual environment
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy dependency list
+COPY requirements.txt .
+
+# Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# STAGE 2: Runtime
+FROM python:3.11-slim AS runtime
+
+WORKDIR /app
+
+# Copy virtual environment from builder
+COPY --from=builder /opt/venv /opt/venv
+
+# Use the copied virtual environment
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy application code
+COPY main.py .
+
+EXPOSE 8000
+
+# Start FastAPI
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
